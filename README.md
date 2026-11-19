@@ -134,8 +134,15 @@ repository. Your credentials stay on your machine only.
 
 ## Running the clients
 
-Both clients launch `mcp_server.py` automatically as a child process over stdio.
-You do not need to start the server separately.
+Both clients launch an MCP server automatically as a child process over stdio.
+You do not need to start the server separately. By default they use
+`mcp_server.py`; to use a server you wrote yourself, pass its path as an
+argument (relative to your current directory, or absolute):
+
+```bash
+python mcp_client_ollama.py my_server.py
+python mcp_client_openai_compatible.py servers/weather_server.py
+```
 
 ### Ollama client
 

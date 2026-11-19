@@ -24,9 +24,11 @@ Required .env variables:
   MODEL_NAME      - The model to use (e.g. gpt-4o, gpt-oss-120b, ...)
 
 Usage:
-  python mcp_client_openai_compatible.py
+  python mcp_client_openai_compatible.py                 # uses mcp_server.py
+  python mcp_client_openai_compatible.py my_server.py    # uses your own server
 """
 
+import argparse
 import asyncio
 import os
 import sys
@@ -261,6 +263,25 @@ async def chat_loop(session: ClientSession, openai_tools: List[Dict[str, Any]]) 
 # Main entry point
 # ---------------------------------------------------------------------------
 
+def parse_args() -> argparse.Namespace:
+    """
+    Parse command-line arguments.
+
+    The only argument is an optional path to the MCP server script. If it is
+    omitted, the client uses 'mcp_server.py' next to this file.
+    """
+    parser = argparse.ArgumentParser(
+        description="Chat with an OpenAI-compatible model that can use tools from an MCP server."
+    )
+    parser.add_argument(
+        "server",
+        nargs="?",
+        default=None,
+        help="Path to the MCP server script (default: mcp_server.py in this directory)",
+    )
+    return parser.parse_args()
+
+
 async def main() -> None:
     """
     Locate the MCP server script, launch it as a subprocess over stdio,
@@ -271,14 +292,21 @@ async def main() -> None:
     This keeps the server and client decoupled: the server could be written
     in any language, not just Python.
     """
-    # Resolve the server script path relative to this file so the client
-    # works regardless of the current working directory.
-    current_dir = os.path.dirname(os.path.abspath(__file__))
-    server_script = os.path.join(current_dir, "mcp_server.py")
+    args = parse_args()
 
-    if not os.path.exists(server_script):
+    if args.server:
+        # A user-supplied path is resolved relative to the current directory.
+        server_script = os.path.abspath(args.server)
+    else:
+        # Default: mcp_server.py next to this file, so the client works
+        # regardless of the current working directory.
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        server_script = os.path.join(current_dir, "mcp_server.py")
+
+    if not os.path.isfile(server_script):
         print(f"[Error] Could not find server script at: {server_script}")
-        print("        Please ensure 'mcp_server.py' is in the same directory.")
+        print("        Please check the path you passed, or ensure 'mcp_server.py'")
+        print("        is in the same directory as this client.")
         sys.exit(1)
 
     # StdioServerParameters tells the MCP library how to spawn the server.

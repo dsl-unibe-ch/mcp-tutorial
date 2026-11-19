@@ -3,8 +3,13 @@ mcp_client.py
 
 A command-line client that connects to a local MCP server, retrieves
 available tools, and interacts with a local Ollama model to execute them.
+
+Usage:
+  python mcp_client_ollama.py                    # uses mcp_server.py
+  python mcp_client_ollama.py my_server.py       # uses your own server
 """
 
+import argparse
 import asyncio
 import os
 import sys
@@ -99,17 +104,42 @@ async def chat_loop(session: ClientSession, ollama_tools: List[Dict[str, Any]]) 
             break
 
 
+def parse_args() -> argparse.Namespace:
+    """
+    Parse command-line arguments.
+
+    The only argument is an optional path to the MCP server script. If it is
+    omitted, the client uses 'mcp_server.py' next to this file.
+    """
+    parser = argparse.ArgumentParser(
+        description="Chat with a local Ollama model that can use tools from an MCP server."
+    )
+    parser.add_argument(
+        "server",
+        nargs="?",
+        default=None,
+        help="Path to the MCP server script (default: mcp_server.py in this directory)",
+    )
+    return parser.parse_args()
+
+
 async def main() -> None:
     """
     Main entry point for the MCP client.
     """
-    # Dynamically locate the server script in the same directory as this client
-    current_dir = os.path.dirname(os.path.abspath(__file__))
-    server_script = os.path.join(current_dir, "mcp_server.py")
-    
-    if not os.path.exists(server_script):
+    args = parse_args()
+
+    if args.server:
+        # A user-supplied path is resolved relative to the current directory
+        server_script = os.path.abspath(args.server)
+    else:
+        # Default: mcp_server.py in the same directory as this client
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        server_script = os.path.join(current_dir, "mcp_server.py")
+
+    if not os.path.isfile(server_script):
         print(f"[Error] Could not find server script at: {server_script}")
-        print("Please ensure 'mcp_server.py' is in the directory.")
+        print("Please check the path you passed, or ensure 'mcp_server.py' is in the directory.")
         sys.exit(1)
     
     # Configure the server parameters to run the script via the current Python executable
